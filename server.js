@@ -1,16 +1,41 @@
-const express = require("express");
+const http = require("http");
+const fs = require("fs");
 const path = require("path");
 
-const app = express();
-const PORT = 3000;
+// Use Docker port or default
+const PORT = process.env.PORT || 5000;
 
-// Serve static files
-app.use(express.static(__dirname));
+const server = http.createServer((req, res) => {
+    let filePath = path.join(__dirname, "index.html");
 
-app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "calculator.html"));
+    // Serve app.html for root
+    if (req.url === "/") {
+        filePath = path.join(__dirname, "index.html");
+    } else {
+        // Serve other static files (css, js, images)
+        filePath = path.join(__dirname, req.url);
+    }
+
+    const extname = path.extname(filePath);
+
+    const contentType =
+        extname === ".css" ? "text/css" :
+        extname === ".js" ? "text/javascript" :
+        extname === ".png" ? "image/png" :
+        extname === ".jpg" ? "image/jpeg" :
+        "text/html";
+
+    fs.readFile(filePath, (err, content) => {
+        if (err) {
+            res.writeHead(404);
+            res.end("File not found");
+        } else {
+            res.writeHead(200, { "Content-Type": contentType });
+            res.end(content);
+        }
+    });
 });
 
-app.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
